@@ -1,0 +1,98 @@
+import { NextRequest, NextResponse } from "next/server";
+import { resolveWriteActor } from "@/auth";
+import { ReportReason, submitReport } from "@/lib/db";
+import { consumeDailyQuota, consumeRateLimit } from "@/lib/rate-limit";
+
+const VALID_REASONS = new Set<ReportReason>([
+  "malicious",
+  "spam_link",
+  "low_quality",
+  "harmful",
+]);
+const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{3,80}$/;
+
+export async function POST(req: NextRequest) {
+  try {
+    const actor = await resolveWriteActor(req);
+    if (!actor) {
+      return NextResponse.json(
+        { error: "Sign in with Google to report content." },
+        { status: 401 }
+      );
+    }
+
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+    const burst = await consumeRateLimit("burst:report", ip, 8, 60);
+    if (!burst.allowed) {
+      return NextResponse.json(
+        { error: "Too many report requests. Wait a moment." },
+        { status: 429 }
+      );
+    }
+
+    const body = (await req.json()) as {
+      targetType?: unknown;
+      targetId?: unknown;
+      reason?: unknown;
+      details?: unknown;
+    };
+
+    const targetType =
+      body.targetType === "template" || body.targetType === "comment"
+        ? body.targetType
+        : null;
+    const targetId =
+      typeof body.targetId === "string" ? body.targetId.trim() : "";
+    const reason =
+      typeof body.reason === "string" &&
+      VALID_REASONS.has(body.reason as ReportReason)
+        ? (body.reason as ReportReason)
+        : null;
+    const details =
+      typeof body.details === "string" ? body.details.trim().slice(0, 240) : "";
+
+    if (!targetType || !SAFE_ID_REGEX.test(targetId) || !reason) {
+      return NextResponse.json(
+        { error: "Invalid report target or reason." },
+        { status: 422 }
+      );
+    }
+
+    const quota = await consumeDailyQuota("report", actor.id);
+    if (!quota.allowed) {
+      return NextResponse.json(
+        { error: `Daily report limit reached (${quota.limit} reports/day).` },
+        { status: 429 }
+      );
+    }
+
+    const result = await submitReport({
+      id: `rep-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      targetType,
+      targetId,
+      reporterId: actor.id,
+      reason,
+      details: details || undefined,
+    });
+
+    if (result.duplicate) {
+      return NextResponse.json(
+        { error: "You have already reported this item." },
+        { status: 409 }
+      );
+    }
+
+    return NextResponse.json({
+      reported: true,
+      quarantined: result.quarantined,
+      reportCount: result.reportCount,
+      remainingToday: quota.remaining,
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Could not submit report. Please try again." },
+      { status: 500 }
+    );
+  }
+}

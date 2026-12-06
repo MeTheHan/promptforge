@@ -1,0 +1,153 @@
+import { NextRequest, NextResponse } from "next/server";
+import { resolveWriteActor } from "@/auth";
+import { createCommunityTemplate, listCommunityTemplates } from "@/lib/db";
+import { moderateSubmission } from "@/lib/moderation";
+import { consumeDailyQuota, consumeRateLimit } from "@/lib/rate-limit";
+import { extractVariableKeys } from "@/lib/prompt-engine";
+
+export async function GET() {
+  try {
+    const templates = await listCommunityTemplates();
+    return NextResponse.json({ templates });
+  } catch {
+    return NextResponse.json(
+      { error: "Could not load community templates." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const actor = await resolveWriteActor(req);
+    if (!actor) {
+      return NextResponse.json(
+        { error: "Sign in with Google to publish a Community template." },
+        { status: 401 }
+      );
+    }
+
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+    const burst = await consumeRateLimit("burst:tpl", ip, 6, 60);
+    if (!burst.allowed) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait a minute before trying again." },
+        { status: 429 }
+      );
+    }
+
+    const body = (await req.json()) as {
+      title?: unknown;
+      description?: unknown;
+      technique?: unknown;
+      promptBlueprint?: unknown;
+      authorHandle?: unknown;
+    };
+
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const description =
+      typeof body.description === "string" ? body.description.trim() : "";
+    const technique =
+      typeof body.technique === "string" && body.technique.trim()
+        ? body.technique.trim().slice(0, 32)
+        : "Community";
+    const promptBlueprint =
+      typeof body.promptBlueprint === "string"
+        ? body.promptBlueprint.trim()
+        : "";
+
+    if (title.length < 3 || title.length > 120) {
+      return NextResponse.json(
+        { error: "Title must be between 3 and 120 characters." },
+        { status: 422 }
+      );
+    }
+
+    if (description.length < 10 || description.length > 260) {
+      return NextResponse.json(
+        { error: "Description must be between 10 and 260 characters." },
+        { status: 422 }
+      );
+    }
+
+    if (promptBlueprint.length < 20 || promptBlueprint.length > 5000) {
+      return NextResponse.json(
+        { error: "Prompt blueprint must be between 20 and 5000 characters." },
+        { status: 422 }
+      );
+    }
+
+    // Run Layer 1 (deterministic link/XSS/malicious firewall) + Layer 2 (AI safety judge)
+    const combinedText = `${title}\n${description}\n${promptBlueprint}`;
+    const verdict = await moderateSubmission(combinedText, "template");
+    if (!verdict.approved) {
+      return NextResponse.json(
+        {
+          error: verdict.reason,
+          riskCategory: verdict.riskCategory,
+          aiChecked: verdict.aiChecked,
+        },
+        { status: 422 }
+      );
+    }
+
+    // Enforce daily quota (3 templates/day per user)
+    const quota = await consumeDailyQuota("template", actor.id);
+    if (!quota.allowed) {
+      return NextResponse.json(
+        {
+          error: `Daily publishing limit reached (${quota.limit} templates/day). Try again tomorrow.`,
+        },
+        { status: 429 }
+      );
+    }
+
+    const detectedKeys = extractVariableKeys(promptBlueprint).slice(0, 12);
+    const variables = detectedKeys.map((key) => ({
+      key,
+      label: key.replace(/_/g, " "),
+      placeholder: `Enter ${key.replace(/_/g, " ")}…`,
+    }));
+
+    const rawHandle =
+      typeof body.authorHandle === "string" ? body.authorHandle.trim() : "";
+    const authorName =
+      actor.isSandbox && rawHandle
+        ? rawHandle.startsWith("@")
+          ? rawHandle.slice(0, 32)
+          : `@${rawHandle.slice(0, 31)}`
+        : actor.name;
+
+    const template = await createCommunityTemplate({
+      id: `comm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      title,
+      description,
+      technique,
+      promptBlueprint,
+      variables,
+      authorId: actor.id,
+      authorName,
+      authorImage: actor.image,
+      aiQualityScore: verdict.qualityScore,
+    });
+
+    return NextResponse.json(
+      {
+        template,
+        moderation: {
+          aiChecked: verdict.aiChecked,
+          qualityScore: verdict.qualityScore,
+          reason: verdict.reason,
+        },
+        remainingToday: quota.remaining,
+      },
+      { status: 201 }
+    );
+  } catch {
+    return NextResponse.json(
+      { error: "Could not publish template. Please try again." },
+      { status: 500 }
+    );
+  }
+}

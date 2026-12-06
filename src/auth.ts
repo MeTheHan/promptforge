@@ -1,0 +1,74 @@
+import NextAuth from "next-auth";
+import Google from "next-auth/providers/google";
+import { NextRequest } from "next/server";
+
+export function isGoogleAuthConfigured(): boolean {
+  return Boolean(
+    process.env.AUTH_GOOGLE_ID?.trim() &&
+      process.env.AUTH_GOOGLE_SECRET?.trim() &&
+      process.env.AUTH_SECRET?.trim()
+  );
+}
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  providers: isGoogleAuthConfigured()
+    ? [
+        Google({
+          clientId: process.env.AUTH_GOOGLE_ID,
+          clientSecret: process.env.AUTH_GOOGLE_SECRET,
+        }),
+      ]
+    : [],
+  session: { strategy: "jwt" },
+  trustHost: true,
+  callbacks: {
+    session({ session, token }) {
+      if (session.user && token.sub) {
+        session.user.id = token.sub;
+      }
+      return session;
+    },
+  },
+});
+
+export interface AuthenticatedActor {
+  id: string;
+  name: string;
+  image?: string | null;
+  isSandbox: boolean;
+}
+
+/**
+ * Resolves the verified signed-in user for write endpoints.
+ * - When Google OAuth is configured: strictly requires a valid Auth.js session (returns null -> 401).
+ * - When Google OAuth is NOT configured yet (local dev / $0 sandbox preview):
+ *   allows testing with an IP-bound sandbox actor ONLY if DATABASE_URL is also not set (never bypasses real prod auth).
+ */
+export async function resolveWriteActor(
+  req: NextRequest
+): Promise<AuthenticatedActor | null> {
+  if (isGoogleAuthConfigured()) {
+    const session = await auth();
+    if (!session?.user?.id) return null;
+    return {
+      id: session.user.id,
+      name: session.user.name || session.user.email?.split("@")[0] || "Builder",
+      image: session.user.image ?? null,
+      isSandbox: false,
+    };
+  }
+
+  // Never allow unauthenticated writes against a real production database
+  if (process.env.DATABASE_URL?.trim()) {
+    return null;
+  }
+
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+  return {
+    id: `sandbox:${ip}`,
+    name: "@local-builder",
+    image: null,
+    isSandbox: true,
+  };
+}
