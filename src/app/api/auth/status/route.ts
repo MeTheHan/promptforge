@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { auth, isGoogleAuthConfigured } from "@/auth";
 import { isNeonConfigured } from "@/lib/db";
 import { AUTO_QUARANTINE_REPORTS, DAILY_LIMITS } from "@/lib/rate-limit";
 
 export async function GET() {
+  await connection();
   const googleConfigured = isGoogleAuthConfigured();
   const dbConfigured = isNeonConfigured();
   const session = googleConfigured ? await auth() : null;

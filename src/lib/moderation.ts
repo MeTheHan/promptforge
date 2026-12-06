@@ -156,7 +156,37 @@ async function runLLMJudge(
   try {
     let rawText = "";
 
-    if (process.env.GEMINI_API_KEY) {
+    if (process.env.GROQ_API_KEY?.trim()) {
+      const res = await fetch(
+        "https://api.groq.com/openai/v1/chat/completions",
+        {
+          method: "POST",
+          signal: AbortSignal.timeout(12_000),
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${process.env.GROQ_API_KEY.trim()}`,
+          },
+          body: JSON.stringify({
+            model: "openai/gpt-oss-20b",
+            temperature: 0,
+            max_tokens: 256,
+            response_format: { type: "json_object" },
+            messages: [
+              { role: "system", content: MODERATION_SYSTEM_PROMPT },
+              { role: "user", content: userPayload },
+            ],
+          }),
+        }
+      );
+      if (res.ok) {
+        const data = (await res.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        rawText = data.choices?.[0]?.message?.content ?? "";
+      }
+    }
+
+    if (!rawText && process.env.GEMINI_API_KEY?.trim()) {
       const res = await fetch(
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
         {
@@ -164,7 +194,7 @@ async function runLLMJudge(
           signal: AbortSignal.timeout(12_000),
           headers: {
             "Content-Type": "application/json",
-            "x-goog-api-key": process.env.GEMINI_API_KEY,
+            "x-goog-api-key": process.env.GEMINI_API_KEY.trim(),
           },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: MODERATION_SYSTEM_PROMPT }] },
@@ -177,41 +207,15 @@ async function runLLMJudge(
           }),
         }
       );
-      if (!res.ok) return null;
-      const data = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
-      rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-    } else if (process.env.GROQ_API_KEY) {
-      const res = await fetch(
-        "https://api.groq.com/openai/v1/chat/completions",
-        {
-          method: "POST",
-          signal: AbortSignal.timeout(12_000),
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
-          },
-          body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
-            temperature: 0,
-            max_tokens: 256,
-            response_format: { type: "json_object" },
-            messages: [
-              { role: "system", content: MODERATION_SYSTEM_PROMPT },
-              { role: "user", content: userPayload },
-            ],
-          }),
-        }
-      );
-      if (!res.ok) return null;
-      const data = (await res.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
-      };
-      rawText = data.choices?.[0]?.message?.content ?? "";
-    } else {
-      return null;
+      if (res.ok) {
+        const data = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      }
     }
+
+    if (!rawText) return null;
 
     const jsonMatch = rawText.match(/\{[\s\S]*\}/);
     if (!jsonMatch) return null;

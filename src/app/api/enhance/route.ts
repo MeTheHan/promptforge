@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 import { AIProvider, CategoryId, EnhanceMode, OutputLanguage } from "@/lib/types";
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 interface EnhanceRequestBody {
   prompt?: unknown;
@@ -28,24 +29,6 @@ const VALID_MODES = new Set<EnhanceMode>([
 const VALID_LANGUAGES = new Set<OutputLanguage>(["tr", "en", "both"]);
 const VALID_PROVIDERS = new Set<AIProvider>(["gemini", "groq", "openrouter"]);
 const SAFE_MODEL_REGEX = /^[a-zA-Z0-9._:/-]{2,80}$/;
-
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX = 15;
-const ipHits = new Map<string, { count: number; resetAt: number }>();
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = ipHits.get(ip);
-  if (!entry || now > entry.resetAt) {
-    ipHits.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-  if (entry.count >= RATE_LIMIT_MAX) {
-    return false;
-  }
-  entry.count += 1;
-  return true;
-}
 
 function buildMetaSystemPrompt(
   category: CategoryId,
@@ -229,10 +212,11 @@ async function callOpenAICompatible(
 }
 
 export async function GET() {
-  const defaultProvider: AIProvider | null = process.env.GEMINI_API_KEY
-    ? "gemini"
-    : process.env.GROQ_API_KEY
+  await connection();
+  const defaultProvider: AIProvider | null = process.env.GROQ_API_KEY
     ? "groq"
+    : process.env.GEMINI_API_KEY
+    ? "gemini"
     : process.env.OPENROUTER_API_KEY
     ? "openrouter"
     : null;
@@ -321,12 +305,13 @@ export async function POST(req: NextRequest) {
 
     if (usingServerKey) {
       const ip =
-        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-      if (!checkRateLimit(ip)) {
+        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+      const rl = await consumeRateLimit("enhance", ip, 15, 60);
+      if (!rl.allowed) {
         return NextResponse.json(
           {
             error:
-              "Ücretsiz sunucu kotası için dakika limitine ulaşıldı. 1 dakika bekle veya AI Ayarları'ndan kendi ücretsiz anahtarını ekle.",
+              "Rate limit reached for the free server tier. Wait 1 minute or add your own free key in Settings.",
           },
           { status: 429 }
         );
@@ -335,8 +320,66 @@ export async function POST(req: NextRequest) {
 
     const systemPrompt = buildMetaSystemPrompt(category, mode, language);
     let enhancedPrompt = "";
+    let usedProvider: AIProvider = provider;
 
-    if (provider === "gemini") {
+    if (usingServerKey) {
+      const candidates: Array<{ p: AIProvider; key: string }> = [];
+      if (process.env.GROQ_API_KEY?.trim()) {
+        candidates.push({ p: "groq", key: process.env.GROQ_API_KEY.trim() });
+      }
+      if (process.env.GEMINI_API_KEY?.trim()) {
+        candidates.push({ p: "gemini", key: process.env.GEMINI_API_KEY.trim() });
+      }
+      if (process.env.OPENROUTER_API_KEY?.trim()) {
+        candidates.push({
+          p: "openrouter",
+          key: process.env.OPENROUTER_API_KEY.trim(),
+        });
+      }
+
+      let lastErr: unknown = null;
+      for (const cand of candidates) {
+        try {
+          if (cand.p === "groq") {
+            enhancedPrompt = await callOpenAICompatible(
+              "https://api.groq.com/openai/v1/chat/completions",
+              cand.key,
+              "openai/gpt-oss-120b",
+              systemPrompt,
+              prompt
+            );
+          } else if (cand.p === "gemini") {
+            enhancedPrompt = await callGemini(
+              cand.key,
+              "gemini-2.5-flash",
+              systemPrompt,
+              prompt
+            );
+          } else {
+            enhancedPrompt = await callOpenAICompatible(
+              "https://openrouter.ai/api/v1/chat/completions",
+              cand.key,
+              "openrouter/free",
+              systemPrompt,
+              prompt,
+              {
+                "HTTP-Referer": "https://promptforge.local",
+                "X-Title": "PromptForge Open Source",
+              }
+            );
+          }
+          usedProvider = cand.p;
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+
+      if (lastErr && !enhancedPrompt) {
+        throw lastErr;
+      }
+    } else if (provider === "gemini") {
       enhancedPrompt = await callGemini(
         apiKey,
         safeModel || "gemini-2.5-flash",
@@ -347,7 +390,7 @@ export async function POST(req: NextRequest) {
       enhancedPrompt = await callOpenAICompatible(
         "https://api.groq.com/openai/v1/chat/completions",
         apiKey,
-        safeModel || "llama-3.3-70b-versatile",
+        safeModel || "openai/gpt-oss-120b",
         systemPrompt,
         prompt
       );
@@ -367,7 +410,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       enhancedPrompt,
-      providerUsed: provider,
+      providerUsed: usedProvider,
       needsKey: false,
     });
   } catch (error) {

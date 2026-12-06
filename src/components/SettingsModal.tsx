@@ -31,9 +31,9 @@ const PROVIDER_INFO: Record<
   },
   groq: {
     name: "Groq",
-    defaultModel: "llama-3.3-70b-versatile",
-    freeNoteEn: "Ultra-fast free tier powered by Llama 3.3 70B.",
-    freeNoteTr: "Llama 3.3 70B ile ücretsiz ve çok hızlı katman.",
+    defaultModel: "openai/gpt-oss-120b",
+    freeNoteEn: "Ultra-fast free tier powered by GPT-OSS 120B.",
+    freeNoteTr: "GPT-OSS 120B ile ücretsiz ve çok hızlı katman.",
     url: "https://console.groq.com/keys",
   },
   openrouter: {
