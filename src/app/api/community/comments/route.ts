@@ -7,6 +7,7 @@ import {
   contentFingerprint,
   getClientIp,
   readSafeJsonBody,
+  sanitizePlainText,
   verifySameOrigin,
 } from "@/lib/security";
 
@@ -14,6 +15,14 @@ const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{3,80}$/;
 
 export async function GET(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const readRl = await consumeRateLimit("read:cmt", ip, 60, 60);
+    if (!readRl.allowed) {
+      return NextResponse.json(
+        { error: "Too many requests. Please slow down." },
+        { status: 429 }
+      );
+    }
     const templateId = req.nextUrl.searchParams.get("templateId")?.trim() ?? "";
     if (!SAFE_ID_REGEX.test(templateId)) {
       return NextResponse.json(
@@ -80,7 +89,8 @@ export async function POST(req: NextRequest) {
 
     const templateId =
       typeof payload.templateId === "string" ? payload.templateId.trim() : "";
-    const text = typeof payload.body === "string" ? payload.body.trim() : "";
+    const text =
+      typeof payload.body === "string" ? sanitizePlainText(payload.body, 500) : "";
 
     if (!SAFE_ID_REGEX.test(templateId)) {
       return NextResponse.json(

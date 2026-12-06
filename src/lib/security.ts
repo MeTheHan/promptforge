@@ -3,20 +3,35 @@ import { NextRequest } from "next/server";
 
 /**
  * Verifies same-origin requests on mutating API routes to block CSRF.
+ * Enforces OWASP Fetch Metadata (Sec-Fetch-Site) + Origin + Referer fallback.
  */
 export function verifySameOrigin(req: NextRequest): boolean {
-  const origin = req.headers.get("origin");
-  if (!origin) return true;
-
-  const host = req.headers.get("host");
-  if (!host) return false;
-
-  try {
-    const parsedOrigin = new URL(origin);
-    return parsedOrigin.host === host;
-  } catch {
+  const fetchSite = req.headers.get("sec-fetch-site")?.toLowerCase();
+  if (fetchSite === "cross-site") {
     return false;
   }
+
+  const host = req.headers.get("host");
+  const origin = req.headers.get("origin");
+  if (origin) {
+    if (!host) return false;
+    try {
+      return new URL(origin).host === host;
+    } catch {
+      return false;
+    }
+  }
+
+  const referer = req.headers.get("referer");
+  if (referer && host) {
+    try {
+      return new URL(referer).host === host;
+    } catch {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 /**
@@ -95,4 +110,16 @@ export function normalizeForSecurityScan(input: string): string {
     .normalize("NFKC")
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, "")
     .trim();
+}
+
+/**
+ * Strips ASCII control characters and Trojan-Source Unicode bidi overrides
+ * before storing user-generated text in the database.
+ */
+export function sanitizePlainText(input: string, maxLen: number): string {
+  return input
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
+    .replace(/[\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
+    .trim()
+    .slice(0, maxLen);
 }

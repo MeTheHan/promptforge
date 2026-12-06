@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Search,
   ArrowUpRight,
@@ -13,6 +14,8 @@ import {
   Send,
   Loader2,
   CheckCircle2,
+  Copy,
+  Check,
 } from "lucide-react";
 import { CategoryId, PromptTemplate } from "@/lib/types";
 import { CATEGORIES } from "@/lib/templates";
@@ -72,11 +75,15 @@ export function TemplateLibrary({
   const [reportingCommentId, setReportingCommentId] = useState<string | null>(
     null
   );
+  const [copiedPreview, setCopiedPreview] = useState(false);
 
   const isTr = locale === "tr";
 
   useEffect(() => {
     if (!previewTemplate) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setPreviewTemplate(null);
     };
@@ -91,6 +98,7 @@ export function TemplateLibrary({
       setCommentError("");
       setShowReportBox(false);
       setReportStatus("");
+      setCopiedPreview(false);
     });
 
     fetch(
@@ -107,6 +115,7 @@ export function TemplateLibrary({
 
     return () => {
       active = false;
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [previewTemplate]);
@@ -489,55 +498,57 @@ export function TemplateLibrary({
         </>
       )}
 
-      {/* Inspect Modal: Blueprint + Comments + Report */}
-      {previewTemplate && (
-        <div
-          className="pf-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overscroll-contain"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="tpl-preview-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPreviewTemplate(null);
-          }}
-        >
-          <div className="pf-modal-in flex max-h-[88vh] w-full max-w-2xl flex-col rounded-xl border border-[#23252a] bg-[#0f1011]">
-            <div className="flex items-start justify-between gap-4 border-b border-[#23252a] px-6 py-4">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs text-[#8a8f98]">
-                  <span>{previewTemplate.technique}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{previewTemplate.author || previewTemplate.level}</span>
+      {/* Inspect Modal: Portal-mounted to body so viewport centering is 100% immune to ancestor transforms */}
+      {previewTemplate &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="pf-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px] overscroll-contain"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tpl-preview-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setPreviewTemplate(null);
+            }}
+          >
+            <div className="pf-modal-in pf-surface flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[#23252a] bg-[#0f1011] shadow-2xl">
+              <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#23252a] px-5 py-4 sm:px-6">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-xs text-[#8a8f98]">
+                    <span>{previewTemplate.technique}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{previewTemplate.author || previewTemplate.level}</span>
+                  </div>
+                  <h3
+                    id="tpl-preview-title"
+                    className="mt-1 truncate text-base font-semibold text-[#f7f8f8]"
+                  >
+                    {previewTemplate.title}
+                  </h3>
                 </div>
-                <h3
-                  id="tpl-preview-title"
-                  className="mt-1 truncate text-base font-semibold text-[#f7f8f8]"
-                >
-                  {previewTemplate.title}
-                </h3>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowReportBox((v) => !v)}
+                    aria-label="Report template"
+                    title={isTr ? "Raporla" : "Report"}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-[#8a8f98] transition-colors duration-150 hover:bg-[#18191a] hover:text-rose-400"
+                  >
+                    <Flag className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewTemplate(null)}
+                    aria-label="Close preview"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-[#8a8f98] transition-colors duration-150 hover:bg-[#18191a] hover:text-[#f7f8f8]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setShowReportBox((v) => !v)}
-                  aria-label="Report template"
-                  title={isTr ? "Raporla" : "Report"}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-[#8a8f98] transition-colors duration-150 hover:bg-[#18191a] hover:text-rose-400"
-                >
-                  <Flag className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewTemplate(null)}
-                  aria-label="Close preview"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-[#8a8f98] transition-colors duration-150 hover:bg-[#18191a] hover:text-[#f7f8f8]"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 space-y-5 overflow-y-auto px-6 py-4">
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 sm:px-6">
               {/* Inline Report Box */}
               {showReportBox && (
                 <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3.5 space-y-2.5">
@@ -721,30 +732,57 @@ export function TemplateLibrary({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-[#23252a] px-6 py-4">
-              <button
-                type="button"
-                onClick={() => setPreviewTemplate(null)}
-                className="min-h-[38px] rounded-lg border border-[#23252a] bg-[#141516] px-3.5 text-xs font-medium text-[#d0d6e0] hover:bg-[#18191a]"
-              >
-                {isTr ? "Kapat" : "Close"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const chosen = previewTemplate;
-                  setPreviewTemplate(null);
-                  onSelectTemplate(chosen);
-                }}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#f7f8f8] px-4 text-xs font-semibold text-[#08090a] hover:bg-white active:scale-[0.98]"
-              >
-                {isTr ? "Bu Şablonla Başla" : "Use Blueprint"}
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#23252a] px-5 py-4 sm:px-6">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!previewRendered) return;
+                    await navigator.clipboard.writeText(previewRendered);
+                    setCopiedPreview(true);
+                    setTimeout(() => setCopiedPreview(false), 1600);
+                  }}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#23252a] bg-[#141516] px-3.5 text-xs font-medium text-[#d0d6e0] transition-colors duration-150 hover:bg-[#18191a]"
+                >
+                  {copiedPreview ? (
+                    <Check className="h-3.5 w-3.5 text-[#27a644]" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 text-[#8a8f98]" aria-hidden="true" />
+                  )}
+                  {copiedPreview
+                    ? isTr
+                      ? "Kopyalandı"
+                      : "Copied"
+                    : isTr
+                    ? "Kopyala"
+                    : "Copy"}
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewTemplate(null)}
+                    className="min-h-[38px] rounded-lg border border-[#23252a] bg-[#141516] px-3.5 text-xs font-medium text-[#d0d6e0] hover:bg-[#18191a]"
+                  >
+                    {isTr ? "Kapat" : "Close"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const chosen = previewTemplate;
+                      setPreviewTemplate(null);
+                      onSelectTemplate(chosen);
+                    }}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#f7f8f8] px-4 text-xs font-semibold text-[#08090a] hover:bg-white active:scale-[0.98]"
+                  >
+                    {isTr ? "Bu Şablonla Başla" : "Use Blueprint"}
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

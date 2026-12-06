@@ -8,11 +8,20 @@ import {
   contentFingerprint,
   getClientIp,
   readSafeJsonBody,
+  sanitizePlainText,
   verifySameOrigin,
 } from "@/lib/security";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const readRl = await consumeRateLimit("read:tpl", ip, 60, 60);
+    if (!readRl.allowed) {
+      return NextResponse.json(
+        { error: "Too many requests. Please slow down." },
+        { status: 429 }
+      );
+    }
     const templates = await listCommunityTemplates();
     return NextResponse.json({ templates });
   } catch {
@@ -73,16 +82,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const title =
+      typeof body.title === "string" ? sanitizePlainText(body.title, 120) : "";
     const description =
-      typeof body.description === "string" ? body.description.trim() : "";
+      typeof body.description === "string"
+        ? sanitizePlainText(body.description, 260)
+        : "";
     const technique =
       typeof body.technique === "string" && body.technique.trim()
-        ? body.technique.trim().slice(0, 32)
+        ? sanitizePlainText(body.technique, 32) || "Community"
         : "Community";
     const promptBlueprint =
       typeof body.promptBlueprint === "string"
-        ? body.promptBlueprint.trim()
+        ? sanitizePlainText(body.promptBlueprint, 5000)
         : "";
 
     if (title.length < 3 || title.length > 120) {

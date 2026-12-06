@@ -30,9 +30,12 @@ const XSS_PATTERNS: RegExp[] = [
   /<\s*iframe\b/i,
   /<\s*object\b/i,
   /<\s*embed\b/i,
+  /<\s*svg\b[^>]*\bon\w+\s*=/i,
   /javascript\s*:/i,
-  /\bon(?:error|load|click|mouseover|focus)\s*=/i,
+  /vbscript\s*:/i,
+  /\bon(?:error|load|click|mouseover|focus|input|submit|animationstart)\s*=/i,
   /data\s*:\s*text\/html/i,
+  /!\[[^\]]*\]\(\s*(?:https?:|\/\/|data:)/i,
 ];
 
 const MALICIOUS_PROMPT_PATTERNS: Array<{ pattern: RegExp; label: string }> = [

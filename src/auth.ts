@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import { NextRequest } from "next/server";
+import { getClientIp } from "@/lib/security";
 
 function cleanEnv(val?: string): string {
   return val ? val.trim().replace(/^["']|["']$/g, "") : "";
@@ -24,7 +25,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }),
       ]
     : [],
-  session: { strategy: "jwt" },
+  session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 7 },
   trustHost: true,
   callbacks: {
     session({ session, token }) {
@@ -68,8 +69,7 @@ export async function resolveWriteActor(
     return null;
   }
 
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+  const ip = getClientIp(req);
   return {
     id: `sandbox:${ip}`,
     name: "@local-builder",

@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveWriteActor } from "@/auth";
 import { ReportReason, submitReport } from "@/lib/db";
 import { consumeDailyQuota, consumeRateLimit } from "@/lib/rate-limit";
-import { getClientIp, readSafeJsonBody, verifySameOrigin } from "@/lib/security";
+import {
+  getClientIp,
+  readSafeJsonBody,
+  sanitizePlainText,
+  verifySameOrigin,
+} from "@/lib/security";
 
 const VALID_REASONS = new Set<ReportReason>([
   "malicious",
@@ -64,7 +69,7 @@ export async function POST(req: NextRequest) {
         ? (body.reason as ReportReason)
         : null;
     const details =
-      typeof body.details === "string" ? body.details.trim().slice(0, 240) : "";
+      typeof body.details === "string" ? sanitizePlainText(body.details, 240) : "";
 
     if (!targetType || !SAFE_ID_REGEX.test(targetId) || !reason) {
       return NextResponse.json(
