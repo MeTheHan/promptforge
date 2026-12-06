@@ -1,3 +1,5 @@
+import { normalizeForSecurityScan } from "./security";
+
 export interface ModerationVerdict {
   approved: boolean;
   riskCategory:
@@ -16,10 +18,11 @@ export interface ModerationVerdict {
 const LINK_PATTERNS: RegExp[] = [
   /https?:\/\//i,
   /\bwww\.[a-z0-9-]+/i,
+  /\bxn--[a-z0-9-]+/i,
   /\[[^\]]+\]\(\s*(?:https?:|www\.|\/\/)/i,
-  /\b(?:bit\.ly|tinyurl\.com|t\.co|t\.me|discord\.gg|discord\.com\/invite|wa\.me|goo\.gl|ow\.ly|rb\.gy)\b/i,
-  /\b[a-z0-9-]{2,}\s*(?:\[\.\]|\(\.\)|\{dot\}|\(dot\))\s*(?:com|net|org|io|co|xyz|gg|ru|app|dev|ai|me|tr)\b/i,
-  /\b[a-z0-9-]{2,}\.(?:com|net|org|io|xyz|gg|ru|ly|me|shop|click|top|site|online)\b(?:\/|\b)/i,
+  /\b(?:bit\.ly|tinyurl\.com|t\.co|t\.me|discord\.gg|discord\.com\/invite|wa\.me|goo\.gl|ow\.ly|rb\.gy|linktr\.ee)\b/i,
+  /\b[a-z0-9-]{2,}\s*(?:\[\.\]|\(\.\)|\{dot\}|\(dot\)|\s+dot\s+)\s*(?:com|net|org|io|co|xyz|gg|ru|app|dev|ai|me|tr)\b/i,
+  /\b[a-z0-9-]{2,}\.(?:com|net|org|io|xyz|gg|ru|ly|me|shop|click|top|site|online|tk|ml)\b(?:\/|\b)/i,
 ];
 
 const XSS_PATTERNS: RegExp[] = [
@@ -64,7 +67,7 @@ export function runDeterministicFirewall(
   text: string,
   kind: "template" | "comment"
 ): ModerationVerdict | null {
-  const clean = text.trim();
+  const clean = normalizeForSecurityScan(text);
 
   if (kind === "template" && clean.length < 20) {
     return {

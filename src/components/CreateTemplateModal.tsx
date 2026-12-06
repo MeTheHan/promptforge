@@ -34,6 +34,7 @@ export function CreateTemplateModal({
   const [author, setAuthor] = useState("");
   const [technique, setTechnique] = useState("Community");
   const [blueprint, setBlueprint] = useState("");
+  const [website, setWebsite] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -71,6 +72,7 @@ export function CreateTemplateModal({
           technique,
           promptBlueprint: blueprint,
           authorHandle: author,
+          website,
         }),
       });
 
@@ -171,6 +173,20 @@ export function CreateTemplateModal({
             </div>
           ) : (
             <>
+              {/* Hidden anti-bot honeypot field */}
+              <div className="sr-only" aria-hidden="true">
+                <label htmlFor="comm-website">Website</label>
+                <input
+                  id="comm-website"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                />
+              </div>
+
               <div className="flex items-start gap-2 rounded-lg border border-[#23252a] bg-[#08090a] px-3 py-2.5 text-[11px] text-[#8a8f98]">
                 <ShieldCheck
                   className="mt-0.5 h-4 w-4 shrink-0 text-[#27a644]"

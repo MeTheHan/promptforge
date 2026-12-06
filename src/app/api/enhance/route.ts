@@ -1,6 +1,7 @@
 import { connection, NextRequest, NextResponse } from "next/server";
 import { AIProvider, CategoryId, EnhanceMode, OutputLanguage } from "@/lib/types";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { verifySameOrigin } from "@/lib/security";
 
 interface EnhanceRequestBody {
   prompt?: unknown;
@@ -229,6 +230,13 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    if (!verifySameOrigin(req)) {
+      return NextResponse.json(
+        { error: "Cross-origin requests are not allowed." },
+        { status: 403 }
+      );
+    }
+
     const body = (await req.json()) as EnhanceRequestBody;
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
 

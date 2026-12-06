@@ -3,6 +3,7 @@ import { resolveWriteActor } from "@/auth";
 import { createComment, listCommentsForTemplate } from "@/lib/db";
 import { moderateSubmission } from "@/lib/moderation";
 import { consumeDailyQuota, consumeRateLimit } from "@/lib/rate-limit";
+import { verifySameOrigin } from "@/lib/security";
 
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{3,80}$/;
 
@@ -27,6 +28,13 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    if (!verifySameOrigin(req)) {
+      return NextResponse.json(
+        { error: "Cross-origin requests are not allowed." },
+        { status: 403 }
+      );
+    }
+
     const actor = await resolveWriteActor(req);
     if (!actor) {
       return NextResponse.json(

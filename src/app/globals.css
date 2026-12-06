@@ -47,7 +47,12 @@ select option {
   color: var(--ink);
 }
 
-/* Composite-only GPU animations (transform & opacity only) */
+/* Linear-inspired 1px top specular highlight on elevated dark panels */
+.pf-surface {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+/* 60–120 FPS Composite-Only GPU Animations (transform & opacity ONLY) */
 @keyframes pf-fade-in {
   from {
     opacity: 0;
@@ -57,10 +62,32 @@ select option {
   }
 }
 
+@keyframes pf-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pf-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes pf-modal-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.985);
+    transform: translateY(10px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -70,8 +97,8 @@ select option {
 
 @keyframes pf-drawer-in {
   from {
-    opacity: 0.6;
-    transform: translateX(24px);
+    opacity: 0.65;
+    transform: translateX(28px);
   }
   to {
     opacity: 1;
@@ -79,22 +106,65 @@ select option {
   }
 }
 
+@keyframes pf-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pf-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 .pf-fade-in {
-  animation: pf-fade-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pf-fade-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pf-enter-up {
+  animation: pf-enter-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pf-panel-in {
+  animation: pf-panel-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .pf-modal-in {
-  animation: pf-modal-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pf-modal-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .pf-drawer-in {
-  animation: pf-drawer-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pf-drawer-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pf-toast-in {
+  animation: pf-toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pf-pop {
+  animation: pf-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pf-fade-in,
+  .pf-enter-up,
+  .pf-panel-in,
   .pf-modal-in,
-  .pf-drawer-in {
+  .pf-drawer-in,
+  .pf-toast-in,
+  .pf-pop {
     animation: none;
   }
 

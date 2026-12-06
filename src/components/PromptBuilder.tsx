@@ -135,7 +135,15 @@ export function PromptBuilder() {
   const [copied, setCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [copiedAngleId, setCopiedAngleId] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((curr) => (curr === msg ? null : curr));
+    }, 2400);
+  };
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -359,6 +367,11 @@ export function PromptBuilder() {
   const handlePublishedCommunityTemplate = (template: PromptTemplate) => {
     setCommunityTemplates((prev) => [template, ...prev]);
     handleSelectTemplate(template);
+    showToast(
+      isTr
+        ? "Şablon güvenlik taramasından geçti ve yayınlandı."
+        : "Blueprint passed safety review and is live in Community."
+    );
   };
 
   const handleTemplateQuarantined = (id: string) => {
@@ -451,6 +464,7 @@ export function PromptBuilder() {
     if (!displayedPrompt) return;
     await navigator.clipboard.writeText(displayedPrompt);
     setCopied(true);
+    showToast(isTr ? "Prompt panoya kopyalandı." : "Prompt copied to clipboard.");
     setTimeout(() => setCopied(false), 1600);
   };
 
@@ -471,6 +485,11 @@ export function PromptBuilder() {
     window.history.replaceState(null, "", `#pf=${encoded}`);
     await navigator.clipboard.writeText(url);
     setLinkCopied(true);
+    showToast(
+      isTr
+        ? "Paylaşılabilir link kopyalandı."
+        : "Shareable link copied—anyone can open this setup."
+    );
     setTimeout(() => setLinkCopied(false), 1800);
   };
 
@@ -511,6 +530,7 @@ export function PromptBuilder() {
       // ignore
     }
     setSavedToast(true);
+    showToast(isTr ? "Kayıtlı geçmişine eklendi." : "Saved to your prompt vault.");
     setTimeout(() => setSavedToast(false), 1600);
   };
 
@@ -646,13 +666,19 @@ export function PromptBuilder() {
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  hasLiveAI ? "bg-[#27a644]" : "bg-[#62666d]"
+                  authStatus.signedIn || hasLiveAI
+                    ? "bg-[#27a644]"
+                    : "bg-[#62666d]"
                 }`}
                 aria-hidden="true"
               />
               <Settings2 className="h-3.5 w-3.5 text-[#8a8f98]" aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {isTr ? "Ayarlar" : "Settings"}
+              <span className="hidden max-w-[110px] truncate sm:inline">
+                {authStatus.signedIn && authStatus.user
+                  ? authStatus.user.name.split(" ")[0]
+                  : isTr
+                  ? "Ayarlar"
+                  : "Settings"}
               </span>
             </button>
           </div>
@@ -674,7 +700,33 @@ export function PromptBuilder() {
             onTemplateQuarantined={handleTemplateQuarantined}
           />
         ) : (
-          <div className="space-y-5">
+          <div className="pf-enter-up space-y-6">
+            {/* Welcoming 2-line Studio Intro */}
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#23252a] pb-5">
+              <div>
+                <h1 className="text-balance text-xl font-semibold tracking-tight text-[#f7f8f8] sm:text-2xl">
+                  {isTr
+                    ? "Ham fikirleri net AI promptlarına dönüştür."
+                    : "Turn rough ideas into zero-ambiguity AI prompts."}
+                </h1>
+                <p className="mt-1 text-xs text-[#8a8f98] sm:text-sm">
+                  {isTr
+                    ? "Kısa bir hedef yaz veya 105 uzman şablondan birini seç — kopyalayıp anında kullan."
+                    : "Write a plain goal or pick from 105 engineered blueprints—copy and run in seconds."}
+                </p>
+              </div>
+              {!displayedPrompt && categoryStarters[0] && (
+                <button
+                  type="button"
+                  onClick={() => handleSelectTemplate(categoryStarters[0])}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#34343a] bg-[#141516] px-3.5 text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-[#62666d] hover:bg-[#18191a] active:scale-[0.98]"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[#27a644]" aria-hidden="true" />
+                  {isTr ? "Örnek Şablon Dene" : "Try an Example"}
+                </button>
+              )}
+            </div>
+
             {/* Calm Category Strip */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div
@@ -730,7 +782,7 @@ export function PromptBuilder() {
             {/* Calm 2-Column Workspace */}
             <div className="grid items-start gap-6 lg:grid-cols-12">
               {/* LEFT: Clean Input + 4 Self-Explanatory Boosters */}
-              <div className="min-w-0 divide-y divide-[#23252a] rounded-xl border border-[#23252a] bg-[#0f1011] lg:col-span-6">
+              <div className="pf-surface min-w-0 divide-y divide-[#23252a] rounded-xl border border-[#23252a] bg-[#0f1011] lg:col-span-6">
                 {activeTemplate && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl bg-[#141516] px-5 py-3.5">
                     <div className="min-w-0">
@@ -870,10 +922,10 @@ export function PromptBuilder() {
                           type="button"
                           onClick={() => handleToggleBooster(b.id)}
                           aria-pressed={active}
-                          className={`flex flex-col items-start rounded-lg border p-3 text-left transition-[background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f7f8f8]/70 ${
+                          className={`flex flex-col items-start rounded-lg border p-3 text-left transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f7f8f8]/70 ${
                             active
                               ? "border-[#f7f8f8]/60 bg-[#18191a]"
-                              : "border-[#23252a] bg-[#08090a] hover:border-[#34343a]"
+                              : "border-[#23252a] bg-[#08090a] hover:border-[#34343a] hover:bg-[#141516]/60"
                           }`}
                         >
                           <div className="flex w-full items-center justify-between gap-2">
@@ -918,7 +970,7 @@ export function PromptBuilder() {
                   </button>
 
                   {showMoreOptions && (
-                    <div className="grid gap-4 border-t border-[#23252a] p-5 sm:grid-cols-2">
+                    <div className="pf-panel-in grid gap-4 border-t border-[#23252a] p-5 sm:grid-cols-2">
                       <div>
                         <label
                           htmlFor="out-lang"
@@ -1063,7 +1115,7 @@ export function PromptBuilder() {
 
               {/* RIGHT: Calm Output + Quiet Collapsible Tools */}
               <div className="min-w-0 lg:sticky lg:top-20 lg:col-span-6">
-                <div className="divide-y divide-[#23252a] rounded-xl border border-[#23252a] bg-[#0f1011]">
+                <div className="pf-surface divide-y divide-[#23252a] rounded-xl border border-[#23252a] bg-[#0f1011]">
                   {/* Output Header: 1 Clear Primary Button + 2 Quiet Icons */}
                   <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">
                     <div className="flex items-center gap-2.5">
@@ -1261,7 +1313,7 @@ export function PromptBuilder() {
                       </button>
 
                       {showTools && (
-                        <div className="space-y-4 border-t border-[#23252a] p-5">
+                        <div className="pf-panel-in space-y-4 border-t border-[#23252a] p-5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="inline-flex rounded-lg border border-[#23252a] bg-[#08090a] p-0.5">
                               {(
@@ -1555,6 +1607,21 @@ export function PromptBuilder() {
         authStatus={authStatus}
         onPublished={handlePublishedCommunityTemplate}
       />
+
+      {/* GPU-Accelerated Floating Toast Notification */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pf-toast-in pf-surface fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-xl border border-[#34343a] bg-[#141516] px-4 py-2.5 text-xs font-medium text-[#f7f8f8] sm:right-6 sm:bottom-6"
+        >
+          <CheckCircle2
+            className="pf-pop h-4 w-4 shrink-0 text-[#27a644]"
+            aria-hidden="true"
+          />
+          <span>{toastMessage}</span>
+        </div>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { createCommunityTemplate, listCommunityTemplates } from "@/lib/db";
 import { moderateSubmission } from "@/lib/moderation";
 import { consumeDailyQuota, consumeRateLimit } from "@/lib/rate-limit";
 import { extractVariableKeys } from "@/lib/prompt-engine";
+import { verifySameOrigin } from "@/lib/security";
 
 export async function GET() {
   try {
@@ -19,6 +20,13 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    if (!verifySameOrigin(req)) {
+      return NextResponse.json(
+        { error: "Cross-origin requests are not allowed." },
+        { status: 403 }
+      );
+    }
+
     const actor = await resolveWriteActor(req);
     if (!actor) {
       return NextResponse.json(
@@ -43,7 +51,16 @@ export async function POST(req: NextRequest) {
       technique?: unknown;
       promptBlueprint?: unknown;
       authorHandle?: unknown;
+      website?: unknown;
     };
+
+    // Silent honeypot rejection for automated spam bots
+    if (typeof body.website === "string" && body.website.trim().length > 0) {
+      return NextResponse.json(
+        { error: "Submission rejected by anti-bot check." },
+        { status: 422 }
+      );
+    }
 
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const description =

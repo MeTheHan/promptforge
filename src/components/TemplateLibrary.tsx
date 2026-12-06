@@ -226,7 +226,10 @@ export function TemplateLibrary({
   };
 
   return (
-    <section aria-label="Prompt Template Library" className="space-y-6">
+    <section
+      aria-label="Prompt Template Library"
+      className="pf-enter-up space-y-6"
+    >
       {/* Header + Search + Add Template CTA */}
       <div className="flex flex-col gap-4 border-b border-[#23252a] pb-6 md:flex-row md:items-end md:justify-between">
         <div>
@@ -367,7 +370,7 @@ export function TemplateLibrary({
               return (
                 <article
                   key={tpl.id}
-                  className="flex flex-col justify-between rounded-xl border border-[#23252a] bg-[#0f1011] p-5 transition-[background-color,border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[#34343a] hover:bg-[#141516]"
+                  className="pf-surface flex flex-col justify-between rounded-xl border border-[#23252a] bg-[#0f1011] p-5 transition-[background-color,border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[#34343a] hover:bg-[#141516]"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 text-[11px]">
