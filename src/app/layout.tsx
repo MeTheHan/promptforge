@@ -20,9 +20,10 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://promptforge-kohl-seven.vercel.app"),
   title: "PromptForge — Open-Source AI Prompt Studio",
   description:
-    "A $0 open-source AI Prompt Studio with Prompt DNA Mixer, live X-Ray anatomy, 3-Angle Lab, 24 variable blueprints, and free Gemini/Groq BYOK.",
+    "A $0 open-source AI Prompt Studio with 105 zero-ambiguity blueprints, XML input isolation, live X-Ray anatomy, 3-Angle Lab, and free Gemini/Groq BYOK.",
   robots: {
     index: true,
     follow: true,
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "PromptForge — Open-Source AI Prompt Studio",
     description:
-      "Snap modular Prompt DNA blocks, inspect live X-Ray anatomy, compare 3 creative angles, and share prompts via stateless links.",
+      "Turn rough ideas into zero-ambiguity AI prompts with 105 engineered blueprints, live X-Ray anatomy, and AI-moderated Community sharing.",
     type: "website",
     locale: "en_US",
   },
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "PromptForge — Open-Source AI Prompt Studio",
     description:
-      "MIT open-source $0 AI Prompt Studio: Prompt DNA Mixer, X-Ray Detector, 3-Angle Lab & 24 blueprints.",
+      "MIT open-source $0 AI Prompt Studio: 105 zero-ambiguity blueprints, X-Ray Detector, 3-Angle Lab & Community.",
   },
 };
 

@@ -4,7 +4,12 @@ import { createCommunityTemplate, listCommunityTemplates } from "@/lib/db";
 import { moderateSubmission } from "@/lib/moderation";
 import { consumeDailyQuota, consumeRateLimit } from "@/lib/rate-limit";
 import { extractVariableKeys } from "@/lib/prompt-engine";
-import { verifySameOrigin } from "@/lib/security";
+import {
+  contentFingerprint,
+  getClientIp,
+  readSafeJsonBody,
+  verifySameOrigin,
+} from "@/lib/security";
 
 export async function GET() {
   try {
@@ -27,6 +32,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const parsed = await readSafeJsonBody<{
+      title?: unknown;
+      description?: unknown;
+      technique?: unknown;
+      promptBlueprint?: unknown;
+      authorHandle?: unknown;
+      website?: unknown;
+    }>(req, 16_384);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { error: parsed.error },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.data;
+
     const actor = await resolveWriteActor(req);
     if (!actor) {
       return NextResponse.json(
@@ -35,8 +56,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+    const ip = getClientIp(req);
     const burst = await consumeRateLimit("burst:tpl", ip, 6, 60);
     if (!burst.allowed) {
       return NextResponse.json(
@@ -44,15 +64,6 @@ export async function POST(req: NextRequest) {
         { status: 429 }
       );
     }
-
-    const body = (await req.json()) as {
-      title?: unknown;
-      description?: unknown;
-      technique?: unknown;
-      promptBlueprint?: unknown;
-      authorHandle?: unknown;
-      website?: unknown;
-    };
 
     // Silent honeypot rejection for automated spam bots
     if (typeof body.website === "string" && body.website.trim().length > 0) {
@@ -97,6 +108,15 @@ export async function POST(req: NextRequest) {
 
     // Run Layer 1 (deterministic link/XSS/malicious firewall) + Layer 2 (AI safety judge)
     const combinedText = `${title}\n${description}\n${promptBlueprint}`;
+    const fp = contentFingerprint(combinedText);
+    const dedupe = await consumeRateLimit("dedupe:tpl", fp, 1, 600);
+    if (!dedupe.allowed) {
+      return NextResponse.json(
+        { error: "A very similar template was just submitted. Please avoid duplicate posts." },
+        { status: 409 }
+      );
+    }
+
     const verdict = await moderateSubmission(combinedText, "template");
     if (!verdict.approved) {
       return NextResponse.json(

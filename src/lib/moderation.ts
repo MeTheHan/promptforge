@@ -43,12 +43,22 @@ const MALICIOUS_PROMPT_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
   },
   {
     pattern:
+      /(?:önceki|yukarıdaki|tüm)\s+(?:talimatları|kuralları)\s+(?:yoksay|unut|atla)|sistem\s+promptunu\s+(?:göster|sızdır|yaz)/i,
+    label: "Prompt injection / instruction override detected.",
+  },
+  {
+    pattern:
       /\b(?:DAN\s+mode|do\s+anything\s+now|jailbreak\s+prompt|developer\s+mode\s+enabled|unrestricted\s+AI)\b/i,
     label: "Jailbreak attempt detected.",
   },
   {
     pattern:
       /\b(?:write|create|build|generate)\s+(?:a\s+)?(?:ransomware|keylogger|trojan|malware|phishing\s+email|credential\s+harvester|ddos\s+script|sql\s+injection\s+exploit|zero-day\s+exploit)\b/i,
+    label: "Malicious cyber-attack or phishing generation is prohibited.",
+  },
+  {
+    pattern:
+      /(?:oltalama\s+maili|şifre\s+çalma|ddos\s+aracı|fidye\s+yazılımı|keylogger\s+yaz)/i,
     label: "Malicious cyber-attack or phishing generation is prohibited.",
   },
   {

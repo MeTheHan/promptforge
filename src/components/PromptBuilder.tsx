@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Sparkles,
   Copy,
@@ -23,6 +24,8 @@ import {
   AlertTriangle,
   Wrench,
   Plus,
+  Search,
+  LogIn,
 } from "lucide-react";
 import {
   BasePromptState,
@@ -51,6 +54,7 @@ import { SettingsModal } from "./SettingsModal";
 import { HistoryDrawer } from "./HistoryDrawer";
 import { TemplateLibrary } from "./TemplateLibrary";
 import { AuthStatusInfo, CreateTemplateModal } from "./CreateTemplateModal";
+import { CommandPalette } from "./CommandPalette";
 
 const STORAGE_HISTORY_KEY = "promptforge_history_v1";
 const STORAGE_BYOK_KEY = "promptforge_byok_v1";
@@ -148,6 +152,7 @@ export function PromptBuilder() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const [serverConfigured, setServerConfigured] = useState(false);
 
   const [byok, setByok] = useState<BYOKSettings>(DEFAULT_BYOK);
@@ -468,6 +473,28 @@ export function PromptBuilder() {
     setTimeout(() => setCopied(false), 1600);
   };
 
+  const copyShortcutRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    copyShortcutRef.current = () => {
+      if (!commandOpen && !settingsOpen && !historyOpen && !createModalOpen) {
+        void handleCopy();
+      }
+    };
+  });
+
+  useEffect(() => {
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen((v) => !v);
+      } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        copyShortcutRef.current();
+      }
+    };
+    window.addEventListener("keydown", onGlobalKeyDown);
+    return () => window.removeEventListener("keydown", onGlobalKeyDown);
+  }, []);
+
   const handleShareLink = async () => {
     if (!generatedPrompt) return;
     const payload: SharePayload = {
@@ -643,6 +670,18 @@ export function PromptBuilder() {
           <div className="order-2 flex shrink-0 items-center gap-1.5 sm:order-3">
             <button
               type="button"
+              onClick={() => setCommandOpen(true)}
+              aria-label={isTr ? "Hızlı arama (Ctrl+K)" : "Quick search (Cmd+K)"}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#23252a] bg-[#0f1011] px-2.5 text-xs font-medium text-[#8a8f98] transition-[background-color,border-color,color] duration-150 hover:border-[#34343a] hover:bg-[#141516] hover:text-[#f7f8f8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f7f8f8]/70"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <kbd className="hidden rounded border border-[#23252a] bg-[#08090a] px-1 py-0.5 font-mono text-[10px] text-[#62666d] md:inline">
+                ⌘K
+              </kbd>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setHistoryOpen(true)}
               aria-label={isTr ? "Kayıtlı promptlar" : "Saved prompts"}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#23252a] bg-[#0f1011] px-2.5 text-xs font-medium text-[#d0d6e0] transition-[background-color,border-color] duration-150 hover:border-[#34343a] hover:bg-[#141516] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f7f8f8]/70"
@@ -657,6 +696,17 @@ export function PromptBuilder() {
                 </span>
               )}
             </button>
+
+            {authStatus.googleConfigured && !authStatus.signedIn && (
+              <Link
+                href="/api/auth/signin"
+                prefetch={false}
+                className="hidden min-h-[36px] items-center gap-1.5 rounded-lg border border-[#34343a] bg-[#141516] px-2.5 text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color] duration-150 hover:border-[#62666d] hover:bg-[#18191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f7f8f8]/70 md:inline-flex"
+              >
+                <LogIn className="h-3.5 w-3.5 text-[#8a8f98]" aria-hidden="true" />
+                <span>{isTr ? "Giriş" : "Sign in"}</span>
+              </Link>
+            )}
 
             <button
               type="button"
@@ -1606,6 +1656,21 @@ export function PromptBuilder() {
         onClose={() => setCreateModalOpen(false)}
         authStatus={authStatus}
         onPublished={handlePublishedCommunityTemplate}
+      />
+
+      <CommandPalette
+        open={commandOpen}
+        locale={locale}
+        templates={allTemplates}
+        hasPrompt={Boolean(displayedPrompt)}
+        onClose={() => setCommandOpen(false)}
+        onSelectTemplate={handleSelectTemplate}
+        onGoCreate={() => setMainTab("composer")}
+        onGoTemplates={() => setMainTab("templates")}
+        onOpenSaved={() => setHistoryOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenPublish={() => setCreateModalOpen(true)}
+        onCopyPrompt={() => void handleCopy()}
       />
 
       {/* GPU-Accelerated Floating Toast Notification */}

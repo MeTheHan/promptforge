@@ -1,7 +1,7 @@
 import { connection, NextRequest, NextResponse } from "next/server";
 import { AIProvider, CategoryId, EnhanceMode, OutputLanguage } from "@/lib/types";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { verifySameOrigin } from "@/lib/security";
+import { getClientIp, readSafeJsonBody, verifySameOrigin } from "@/lib/security";
 
 interface EnhanceRequestBody {
   prompt?: unknown;
@@ -237,7 +237,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = (await req.json()) as EnhanceRequestBody;
+    const parsed = await readSafeJsonBody<EnhanceRequestBody>(req, 20_480);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { error: parsed.error },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.data;
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
 
     if (!prompt) {
@@ -312,8 +319,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (usingServerKey) {
-      const ip =
-        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+      const ip = getClientIp(req);
       const rl = await consumeRateLimit("enhance", ip, 15, 60);
       if (!rl.allowed) {
         return NextResponse.json(

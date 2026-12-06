@@ -69,6 +69,9 @@ export function TemplateLibrary({
   const [reportReason, setReportReason] = useState<ReportReason>("malicious");
   const [reportStatus, setReportStatus] = useState("");
   const [reporting, setReporting] = useState(false);
+  const [reportingCommentId, setReportingCommentId] = useState<string | null>(
+    null
+  );
 
   const isTr = locale === "tr";
 
@@ -225,6 +228,50 @@ export function TemplateLibrary({
     }
   };
 
+  const handleReportComment = async (commentId: string) => {
+    setReportingCommentId(commentId);
+    setReportStatus("");
+
+    try {
+      const res = await fetch("/api/community/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetType: "comment",
+          targetId: commentId,
+          reason: "harmful",
+        }),
+      });
+      const data = (await res.json()) as {
+        reported?: boolean;
+        quarantined?: boolean;
+        error?: string;
+      };
+      if (!res.ok) {
+        setReportStatus(data.error || "Could not report comment.");
+        return;
+      }
+      if (data.quarantined) {
+        setComments((prev) => prev.filter((c) => c.id !== commentId));
+        setReportStatus(
+          isTr
+            ? "Yorum 3 rapor eşiğine ulaştı ve otomatik gizlendi."
+            : "Comment reached the 3-report threshold and was automatically quarantined."
+        );
+      } else {
+        setReportStatus(
+          isTr
+            ? "Yorum raporlandı. Teşekkürler."
+            : "Comment reported. Thank you for helping keep discussions safe."
+        );
+      }
+    } catch {
+      setReportStatus("Network error while reporting comment.");
+    } finally {
+      setReportingCommentId(null);
+    }
+  };
+
   return (
     <section
       aria-label="Prompt Template Library"
@@ -365,12 +412,17 @@ export function TemplateLibrary({
       ) : (
         <>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {visibleItems.map((tpl) => {
+            {visibleItems.map((tpl, idx) => {
               const catMeta = CATEGORIES.find((c) => c.id === tpl.category);
               return (
                 <article
                   key={tpl.id}
-                  className="pf-surface flex flex-col justify-between rounded-xl border border-[#23252a] bg-[#0f1011] p-5 transition-[background-color,border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[#34343a] hover:bg-[#141516]"
+                  style={
+                    idx < 6
+                      ? { animationDelay: `${idx * 25}ms` }
+                      : undefined
+                  }
+                  className="pf-enter-up pf-surface flex flex-col justify-between rounded-xl border border-[#23252a] bg-[#0f1011] p-5 transition-[background-color,border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[#34343a] hover:bg-[#141516]"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -631,16 +683,33 @@ export function TemplateLibrary({
                   <ul className="divide-y divide-[#23252a] rounded-lg border border-[#23252a] bg-[#08090a]">
                     {comments.map((c) => (
                       <li key={c.id} className="px-3.5 py-2.5">
-                        <div className="flex items-center justify-between text-[11px] text-[#62666d]">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-[#62666d]">
                           <span className="font-medium text-[#d0d6e0]">
                             {c.authorName}
                           </span>
-                          <span className="tabular-nums">
-                            {new Intl.DateTimeFormat(isTr ? "tr-TR" : "en-US", {
-                              day: "2-digit",
-                              month: "short",
-                            }).format(new Date(c.createdAt))}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="tabular-nums">
+                              {new Intl.DateTimeFormat(
+                                isTr ? "tr-TR" : "en-US",
+                                {
+                                  day: "2-digit",
+                                  month: "short",
+                                }
+                              ).format(new Date(c.createdAt))}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={reportingCommentId === c.id}
+                              onClick={() => void handleReportComment(c.id)}
+                              aria-label={
+                                isTr ? "Yorumu raporla" : "Report comment"
+                              }
+                              title={isTr ? "Yorumu raporla" : "Report comment"}
+                              className="inline-flex h-6 w-6 items-center justify-center rounded text-[#62666d] transition-colors duration-150 hover:bg-[#18191a] hover:text-rose-400 disabled:opacity-40"
+                            >
+                              <Flag className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
                         <p className="mt-1 text-xs leading-relaxed text-[#8a8f98]">
                           {c.body}

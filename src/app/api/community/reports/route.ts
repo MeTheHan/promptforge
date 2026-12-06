@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveWriteActor } from "@/auth";
 import { ReportReason, submitReport } from "@/lib/db";
 import { consumeDailyQuota, consumeRateLimit } from "@/lib/rate-limit";
-import { verifySameOrigin } from "@/lib/security";
+import { getClientIp, readSafeJsonBody, verifySameOrigin } from "@/lib/security";
 
 const VALID_REASONS = new Set<ReportReason>([
   "malicious",
@@ -21,6 +21,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const parsed = await readSafeJsonBody<{
+      targetType?: unknown;
+      targetId?: unknown;
+      reason?: unknown;
+      details?: unknown;
+    }>(req, 4_096);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { error: parsed.error },
+        { status: parsed.status }
+      );
+    }
+    const body = parsed.data;
+
     const actor = await resolveWriteActor(req);
     if (!actor) {
       return NextResponse.json(
@@ -29,8 +43,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+    const ip = getClientIp(req);
     const burst = await consumeRateLimit("burst:report", ip, 8, 60);
     if (!burst.allowed) {
       return NextResponse.json(
@@ -38,13 +51,6 @@ export async function POST(req: NextRequest) {
         { status: 429 }
       );
     }
-
-    const body = (await req.json()) as {
-      targetType?: unknown;
-      targetId?: unknown;
-      reason?: unknown;
-      details?: unknown;
-    };
 
     const targetType =
       body.targetType === "template" || body.targetType === "comment"

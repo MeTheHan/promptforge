@@ -3,7 +3,12 @@ import { resolveWriteActor } from "@/auth";
 import { createComment, listCommentsForTemplate } from "@/lib/db";
 import { moderateSubmission } from "@/lib/moderation";
 import { consumeDailyQuota, consumeRateLimit } from "@/lib/rate-limit";
-import { verifySameOrigin } from "@/lib/security";
+import {
+  contentFingerprint,
+  getClientIp,
+  readSafeJsonBody,
+  verifySameOrigin,
+} from "@/lib/security";
 
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{3,80}$/;
 
@@ -35,6 +40,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const parsed = await readSafeJsonBody<{
+      templateId?: unknown;
+      body?: unknown;
+      website?: unknown;
+    }>(req, 4_096);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { error: parsed.error },
+        { status: parsed.status }
+      );
+    }
+    const payload = parsed.data;
+
     const actor = await resolveWriteActor(req);
     if (!actor) {
       return NextResponse.json(
@@ -43,8 +61,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+    const ip = getClientIp(req);
     const burst = await consumeRateLimit("burst:comment", ip, 10, 60);
     if (!burst.allowed) {
       return NextResponse.json(
@@ -53,10 +70,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const payload = (await req.json()) as {
-      templateId?: unknown;
-      body?: unknown;
-    };
+    // Silent honeypot rejection for automated spam bots
+    if (typeof payload.website === "string" && payload.website.trim().length > 0) {
+      return NextResponse.json(
+        { error: "Comment rejected by anti-bot check." },
+        { status: 422 }
+      );
+    }
 
     const templateId =
       typeof payload.templateId === "string" ? payload.templateId.trim() : "";
@@ -73,6 +93,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Comment must be between 2 and 500 characters." },
         { status: 422 }
+      );
+    }
+
+    const fp = contentFingerprint(`${templateId}:${text}`);
+    const dedupe = await consumeRateLimit("dedupe:cmt", fp, 1, 300);
+    if (!dedupe.allowed) {
+      return NextResponse.json(
+        { error: "Duplicate comment detected. Please wait before posting the same comment." },
+        { status: 409 }
       );
     }
 
