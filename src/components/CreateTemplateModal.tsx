@@ -163,13 +163,51 @@ export function CreateTemplateModal({
                   : "Google sign-in protects the community from spam bots and abuse."}
               </p>
               <Link
-                href="/api/auth/signin"
-                prefetch={false}
+                href="/signin"
                 className="mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#f7f8f8] px-4 text-xs font-semibold text-[#08090a] hover:bg-white"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                 {isTr ? "Google ile Giriş Yap" : "Sign in with Google"}
               </Link>
+              <p className="mt-3 text-[11px] text-[#62666d]">
+                {isTr ? (
+                  <>
+                    Giriş yaparak{" "}
+                    <Link
+                      href="/terms"
+                      className="text-[#8a8f98] underline underline-offset-2 hover:text-[#f7f8f8]"
+                    >
+                      Kullanım Şartları
+                    </Link>{" "}
+                    ve{" "}
+                    <Link
+                      href="/privacy"
+                      className="text-[#8a8f98] underline underline-offset-2 hover:text-[#f7f8f8]"
+                    >
+                      Gizlilik Politikası
+                    </Link>
+                    &rsquo;nı kabul etmiş olursun.
+                  </>
+                ) : (
+                  <>
+                    By signing in, you agree to our{" "}
+                    <Link
+                      href="/terms"
+                      className="text-[#8a8f98] underline underline-offset-2 hover:text-[#f7f8f8]"
+                    >
+                      Terms of Service
+                    </Link>{" "}
+                    and{" "}
+                    <Link
+                      href="/privacy"
+                      className="text-[#8a8f98] underline underline-offset-2 hover:text-[#f7f8f8]"
+                    >
+                      Privacy Policy
+                    </Link>
+                    .
+                  </>
+                )}
+              </p>
             </div>
           ) : (
             <>

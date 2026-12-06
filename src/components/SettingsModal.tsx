@@ -182,8 +182,7 @@ export function SettingsModal({
                 </Link>
               ) : (
                 <Link
-                  href="/api/auth/signin"
-                  prefetch={false}
+                  href="/signin"
                   className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-[#f7f8f8] px-3 text-xs font-semibold text-[#08090a] hover:bg-white"
                 >
                   <LogIn className="h-3.5 w-3.5" aria-hidden="true" />

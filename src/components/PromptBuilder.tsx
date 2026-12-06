@@ -699,8 +699,7 @@ export function PromptBuilder() {
 
             {authStatus.googleConfigured && !authStatus.signedIn && (
               <Link
-                href="/api/auth/signin"
-                prefetch={false}
+                href="/signin"
                 className="hidden min-h-[36px] items-center gap-1.5 rounded-lg border border-[#34343a] bg-[#141516] px-2.5 text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color] duration-150 hover:border-[#62666d] hover:bg-[#18191a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f7f8f8]/70 md:inline-flex"
               >
                 <LogIn className="h-3.5 w-3.5 text-[#8a8f98]" aria-hidden="true" />
@@ -1623,9 +1622,24 @@ export function PromptBuilder() {
             </strong>{" "}
             · MIT Open Source · $0
           </span>
-          <span className="tabular-nums">
-            {allTemplates.length} blueprints · 6 categories · Community & BYOK
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="tabular-nums">
+              {allTemplates.length} blueprints · 6 categories
+            </span>
+            <span aria-hidden="true">·</span>
+            <Link
+              href="/terms"
+              className="text-[#8a8f98] transition-colors duration-150 hover:text-[#f7f8f8]"
+            >
+              {isTr ? "Kullanım Şartları" : "Terms"}
+            </Link>
+            <Link
+              href="/privacy"
+              className="text-[#8a8f98] transition-colors duration-150 hover:text-[#f7f8f8]"
+            >
+              {isTr ? "Gizlilik" : "Privacy"}
+            </Link>
+          </div>
         </div>
       </footer>
 
