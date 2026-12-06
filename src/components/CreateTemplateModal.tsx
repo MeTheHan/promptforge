@@ -161,7 +161,7 @@ export function CreateTemplateModal({
                   : "Google sign-in protects the community from spam bots and abuse."}
               </p>
               <Link
-                href="/api/auth/signin/google"
+                href="/api/auth/signin"
                 prefetch={false}
                 className="mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#f7f8f8] px-4 text-xs font-semibold text-[#08090a] hover:bg-white"
               >

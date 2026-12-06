@@ -563,7 +563,7 @@ export function TemplateLibrary({
                 {authStatus.googleConfigured && !authStatus.signedIn ? (
                   <p className="text-xs text-[#8a8f98]">
                     <Link
-                      href="/api/auth/signin/google"
+                      href="/api/auth/signin"
                       prefetch={false}
                       className="font-medium text-[#f7f8f8] underline"
                     >

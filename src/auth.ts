@@ -2,20 +2,25 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import { NextRequest } from "next/server";
 
+function cleanEnv(val?: string): string {
+  return val ? val.trim().replace(/^["']|["']$/g, "") : "";
+}
+
 export function isGoogleAuthConfigured(): boolean {
   return Boolean(
-    process.env.AUTH_GOOGLE_ID?.trim() &&
-      process.env.AUTH_GOOGLE_SECRET?.trim() &&
-      process.env.AUTH_SECRET?.trim()
+    cleanEnv(process.env.AUTH_GOOGLE_ID) &&
+      cleanEnv(process.env.AUTH_GOOGLE_SECRET) &&
+      cleanEnv(process.env.AUTH_SECRET)
   );
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  secret: cleanEnv(process.env.AUTH_SECRET) || undefined,
   providers: isGoogleAuthConfigured()
     ? [
         Google({
-          clientId: process.env.AUTH_GOOGLE_ID,
-          clientSecret: process.env.AUTH_GOOGLE_SECRET,
+          clientId: cleanEnv(process.env.AUTH_GOOGLE_ID),
+          clientSecret: cleanEnv(process.env.AUTH_GOOGLE_SECRET),
         }),
       ]
     : [],
