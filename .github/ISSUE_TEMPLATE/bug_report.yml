@@ -1,0 +1,43 @@
+name: Bug Report
+description: Report a bug, layout issue, or broken workflow in PromptForge
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly and concisely.
+      placeholder: e.g., Clicking Inspect on mobile overflows the viewport...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to '...'
+        2. Click on '...'
+        3. Observe error
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options:
+        - Live Vercel App (promptforge-kohl-seven.vercel.app)
+        - Local Development (localhost:3000)
+        - Self-Hosted Deployment
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser & Viewport
+      placeholder: e.g., Chrome 131 on Windows (1280x800) / Safari iOS (390x844)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console or Network Errors (Optional)
+      render: text

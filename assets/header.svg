@@ -1,0 +1,87 @@
+<svg width="1200" height="240" viewBox="0 0 1200 240" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PromptForge — Open-Source AI Prompt Studio">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#08090a"/>
+      <stop offset="50%" stop-color="#0f1011"/>
+      <stop offset="100%" stop-color="#08090a"/>
+    </linearGradient>
+    <linearGradient id="topHighlight" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#23252a" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#f7f8f8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#23252a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f7f8f8" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#f7f8f8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#f7f8f8" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#23252a" stroke-width="0.7" stroke-opacity="0.45"/>
+    </pattern>
+    <clipPath id="cardClip">
+      <rect x="1" y="1" width="1198" height="238" rx="16"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <rect width="1200" height="240" fill="url(#bg)"/>
+    <rect width="1200" height="240" fill="url(#grid)"/>
+
+    <!-- Subtle moving specular light beam -->
+    <rect x="-320" y="0" width="320" height="240" fill="url(#beam)">
+      <animate attributeName="x" from="-320" to="1220" dur="6.5s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Soft ambient obsidian vignette -->
+    <radialGradient id="glow" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#f7f8f8" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#08090a" stop-opacity="0"/>
+    </radialGradient>
+    <rect width="1200" height="240" fill="url(#glow)"/>
+
+    <!-- Top 1px specular hairline -->
+    <line x1="0" y1="1.5" x2="1200" y2="1.5" stroke="url(#topHighlight)" stroke-width="1.5"/>
+
+    <!-- Status pill -->
+    <g transform="translate(468, 34)">
+      <rect width="264" height="28" rx="14" fill="#141516" stroke="#23252a" stroke-width="1"/>
+      <circle cx="18" cy="14" r="4" fill="#27a644">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.4s" repeatCount="indefinite"/>
+      </circle>
+      <text x="32" y="18" fill="#d0d6e0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.5" font-weight="500" letter-spacing="0.02em">
+        MIT Open Source · $0 Production Stack
+      </text>
+    </g>
+
+    <!-- Brand Mark + Title -->
+    <g transform="translate(388, 86)">
+      <rect x="0" y="4" width="52" height="52" rx="13" fill="#141516" stroke="#34343a" stroke-width="1.2"/>
+      <path d="M26 17 L28.8 25.2 L37 28 L28.8 30.8 L26 39 L23.2 30.8 L15 28 L23.2 25.2 Z" fill="#f7f8f8"/>
+      <text x="68" y="46" fill="#f7f8f8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="48" font-weight="700" letter-spacing="-0.03em">
+        PromptForge
+      </text>
+    </g>
+
+    <!-- Subtitle -->
+    <text x="600" y="176" text-anchor="middle" fill="#8a8f98" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="16" font-weight="400">
+      Turn rough ideas into zero-ambiguity AI prompts — 105 blueprints, XML isolation &amp; live X-Ray.
+    </text>
+
+    <!-- Quiet capability chips -->
+    <g transform="translate(274, 198)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#8a8f98">
+      <rect x="0" y="0" width="132" height="22" rx="6" fill="#0f1011" stroke="#23252a"/>
+      <text x="66" y="14.5" text-anchor="middle">105 Blueprints</text>
+
+      <rect x="144" y="0" width="160" height="22" rx="6" fill="#0f1011" stroke="#23252a"/>
+      <text x="224" y="14.5" text-anchor="middle">&lt;user_inputs&gt; XML</text>
+
+      <rect x="316" y="0" width="166" height="22" rx="6" fill="#0f1011" stroke="#23252a"/>
+      <text x="399" y="14.5" text-anchor="middle">AI Safety Firewall</text>
+
+      <rect x="494" y="0" width="158" height="22" rx="6" fill="#0f1011" stroke="#23252a"/>
+      <text x="573" y="14.5" text-anchor="middle">⌘K · EN / TR · BYOK</text>
+    </g>
+  </g>
+
+  <rect x="0.75" y="0.75" width="1198.5" height="238.5" rx="16" stroke="#23252a" stroke-width="1.5"/>
+</svg>

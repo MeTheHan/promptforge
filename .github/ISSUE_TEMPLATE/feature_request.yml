@@ -1,0 +1,31 @@
+name: Feature or Blueprint Request
+description: Suggest a new feature, UX improvement, or prompt blueprint category
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Opportunity
+      description: What workflow or prompt engineering need would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the ideal behavior or blueprint structure.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Prompt Blueprints (Templates)
+        - Composer & Tools (X-Ray / 3 Angles / AI Enhance)
+        - Community & Moderation
+        - Security & Auth
+        - UI / UX & Accessibility
+    validations:
+      required: true
